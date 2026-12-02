@@ -1,0 +1,895 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1142939-HW06</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root[data-theme="dark"] {
+      --bg-primary: #090d16;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.78);
+      --bg-cell: rgba(30, 41, 59, 0.55);
+      --bg-cell-hover: rgba(51, 65, 85, 0.75);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(34, 211, 238, 0.35);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --x-color: #22d3ee;
+      --x-glow: rgba(34, 211, 238, 0.65);
+      --o-color: #fb7185;
+      --o-glow: rgba(251, 113, 133, 0.65);
+      --win-x-bg: rgba(34, 211, 238, 0.14);
+      --win-o-bg: rgba(251, 113, 133, 0.16);
+      --grid-bg: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.12), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(251, 113, 133, 0.12), transparent 45%),
+                 #090d16;
+    }
+
+    :root[data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --bg-cell: #f8fafc;
+      --bg-cell-hover: #e2e8f0;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-glow: rgba(8, 145, 178, 0.4);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --x-color: #0891b2;
+      --x-glow: rgba(8, 145, 178, 0.35);
+      --o-color: #e11d48;
+      --o-glow: rgba(225, 29, 72, 0.35);
+      --win-x-bg: rgba(8, 145, 178, 0.12);
+      --win-o-bg: rgba(225, 29, 72, 0.12);
+      --grid-bg: radial-gradient(circle at 20% 20%, rgba(8, 145, 178, 0.08), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(225, 29, 72, 0.08), transparent 45%),
+                 #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: var(--grid-bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      margin: 0;
+      transition: background 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .board-cell {
+      background: var(--bg-cell);
+      border: 1.5px solid var(--border-subtle);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      border-radius: 1rem;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background 0.2s ease,
+                  border-color 0.2s ease,
+                  box-shadow 0.2s ease;
+      user-select: none;
+    }
+
+    .board-cell:hover:not(.occupied):not(.disabled) {
+      background: var(--bg-cell-hover);
+      border-color: var(--x-color);
+      box-shadow: 0 0 18px var(--x-glow);
+      transform: translateY(-2px);
+    }
+
+    .board-cell:active:not(.occupied):not(.disabled) {
+      transform: scale(0.96);
+    }
+
+    .board-cell.occupied,
+    .board-cell.disabled {
+      cursor: default;
+    }
+
+    .ghost-x {
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .board-cell:hover:not(.occupied):not(.disabled) .ghost-x {
+      opacity: 0.32;
+      transform: scale(1);
+    }
+
+    .svg-x-line1 {
+      stroke: var(--x-color);
+      filter: drop-shadow(0 0 6px var(--x-glow));
+      stroke-dasharray: 85;
+      stroke-dashoffset: 85;
+      animation: drawStroke 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .svg-x-line2 {
+      stroke: var(--x-color);
+      filter: drop-shadow(0 0 6px var(--x-glow));
+      stroke-dasharray: 85;
+      stroke-dashoffset: 85;
+      animation: drawStroke 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+    }
+
+    .svg-o-circle {
+      stroke: var(--o-color);
+      filter: drop-shadow(0 0 7px var(--o-glow));
+      stroke-dasharray: 202;
+      stroke-dashoffset: 202;
+      animation: drawStroke 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawStroke {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .win-line-path {
+      stroke-linecap: round;
+      stroke-dasharray: 450;
+      stroke-dashoffset: 450;
+      animation: drawWinLine 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    @keyframes drawWinLine {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .win-cell-o {
+      background: var(--win-o-bg) !important;
+      border-color: var(--o-color) !important;
+      animation: pulseWinO 1.4s ease-in-out infinite;
+    }
+
+    .win-cell-x {
+      background: var(--win-x-bg) !important;
+      border-color: var(--x-color) !important;
+      animation: pulseWinX 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseWinO {
+      0%, 100% { box-shadow: 0 0 12px var(--o-glow); transform: scale(1); }
+      50% { box-shadow: 0 0 26px var(--o-glow); transform: scale(1.03); }
+    }
+
+    @keyframes pulseWinX {
+      0%, 100% { box-shadow: 0 0 12px var(--x-glow); transform: scale(1); }
+      50% { box-shadow: 0 0 26px var(--x-glow); transform: scale(1.03); }
+    }
+
+    .board-shake {
+      animation: shakeBoard 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes shakeBoard {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+      40%, 60% { transform: translate3d(5px, 0, 0); }
+    }
+
+    .thinking-dots::after {
+      content: '';
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 9999px;
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+  <canvas id="particleCanvas"></canvas>
+
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3">
+    <div class="glass-card rounded-2xl px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-lg">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br from-cyan-500/20 to-rose-500/20 border border-cyan-400/30 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+            <path d="M4 4L10 10M10 4L4 10" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="17" cy="17" r="3.5" stroke="#fb7185" stroke-width="2.4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="mainTitle" class="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight">
+            1142939 HW06 - 井字棋
+          </h1>
+          <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+            玩家先手 (X) vs. 電腦後手 (O)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <button
+          id="soundToggleBtn"
+          type="button"
+          title="開啟/靜音音效"
+          class="p-2.5 rounded-xl border transition cursor-pointer flex items-center gap-1.5 text-xs sm:text-sm font-medium"
+          style="border-color: var(--border-subtle); background: var(--bg-cell);"
+        >
+          <svg id="soundOnIcon" class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 text-slate-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span class="hidden sm:inline" id="soundLabel">音效開</span>
+        </button>
+
+        <button
+          id="themeToggleBtn"
+          type="button"
+          title="切換深色/淺色主題"
+          class="p-2.5 rounded-xl border transition cursor-pointer flex items-center gap-1.5 text-xs sm:text-sm font-medium"
+          style="border-color: var(--border-subtle); background: var(--bg-cell);"
+        >
+          <svg id="sunIcon" class="w-4 h-4 text-amber-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span class="hidden sm:inline" id="themeLabel">科技深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-5 px-4 py-3 rounded-2xl border" style="background: var(--bg-cell); border-color: var(--border-subtle);">
+        <div class="flex items-center gap-2.5">
+          <span id="statusIndicator" class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
+          <span id="statusText" class="text-sm sm:text-base font-bold tracking-wide">輪到玩家 (X) 落子</span>
+        </div>
+        <span class="text-xs font-mono-num px-2.5 py-1 rounded-lg" style="background: var(--bg-card); color: var(--text-secondary);">
+          回合 <span id="turnCount">1</span>
+        </span>
+      </div>
+
+      <div class="w-full max-w-[400px] mx-auto">
+        <div class="grid grid-cols-[24px_1fr] gap-2 mb-1.5">
+          <div></div>
+          <div class="grid grid-cols-3 text-center text-xs font-mono-num font-bold" style="color: var(--text-muted);">
+            <span>A</span>
+            <span>B</span>
+            <span>C</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-[24px_1fr] gap-2 items-center">
+          <div class="grid grid-rows-3 h-full items-center text-center text-xs font-mono-num font-bold" style="color: var(--text-muted);">
+            <span>1</span>
+            <span>2</span>
+            <span>3</span>
+          </div>
+
+          <div id="boardContainer" class="relative w-full aspect-square">
+            <div id="boardGrid" class="grid grid-cols-3 gap-3 sm:gap-3.5 w-full h-full"></div>
+
+            <svg
+              id="winLineSvg"
+              class="absolute inset-0 w-full h-full pointer-events-none z-20 hidden"
+              viewBox="0 0 300 300"
+              preserveAspectRatio="none"
+            >
+              <line
+                id="winLine"
+                x1="0" y1="0" x2="0" y2="0"
+                stroke-width="10"
+                class="win-line-path"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-[400px] mt-6 flex items-center justify-center gap-3">
+        <button
+          id="restartBtn"
+          type="button"
+          class="flex-1 py-3 px-5 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/25 active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          再來一局
+        </button>
+        <button
+          id="resetScoreBtn"
+          type="button"
+          class="py-3 px-4 rounded-xl font-semibold text-sm sm:text-base border hover:border-rose-400/50 hover:text-rose-400 active:scale-95 transition cursor-pointer"
+          style="background: var(--bg-cell); border-color: var(--border-subtle);"
+        >
+          歸零計分
+        </button>
+      </div>
+    </section>
+
+    <aside class="lg:col-span-5 flex flex-col gap-5">
+      <div class="glass-card rounded-3xl p-5 shadow-xl">
+        <h2 class="text-sm font-bold uppercase tracking-wider mb-3.5 flex items-center gap-2" style="color: var(--text-secondary);">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          即時對戰記分板
+        </h2>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-2xl p-3.5 text-center border" style="background: var(--bg-cell); border-color: var(--border-subtle);">
+            <div class="text-xs font-semibold text-cyan-400 mb-1">玩家 (X) 勝</div>
+            <div id="scorePlayer" class="text-2xl sm:text-3xl font-extrabold font-mono-num">0</div>
+          </div>
+          <div class="rounded-2xl p-3.5 text-center border" style="background: var(--bg-cell); border-color: var(--border-subtle);">
+            <div class="text-xs font-semibold mb-1" style="color: var(--text-secondary);">平手</div>
+            <div id="scoreDraw" class="text-2xl sm:text-3xl font-extrabold font-mono-num">0</div>
+          </div>
+          <div class="rounded-2xl p-3.5 text-center border" style="background: var(--bg-cell); border-color: var(--border-subtle);">
+            <div class="text-xs font-semibold text-rose-400 mb-1">電腦 (O) 勝</div>
+            <div id="scoreAI" class="text-2xl sm:text-3xl font-extrabold font-mono-num">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 shadow-xl flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2" style="color: var(--text-secondary);">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            對戰步數紀錄
+          </h2>
+          <span id="moveCountBadge" class="text-xs font-mono-num px-2 py-0.5 rounded-md" style="background: var(--bg-cell); color: var(--text-muted);">
+            0 步
+          </span>
+        </div>
+        <ul id="historyList" class="space-y-2 max-h-[250px] overflow-y-auto custom-scroll pr-1 text-sm">
+          <li class="text-xs text-center py-8" style="color: var(--text-muted);">
+            尚無落子紀錄，請點擊棋盤開始對戰！
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 text-center text-xs" style="color: var(--text-muted);">
+    Tic-Tac-Toe Web 版作業 • 使用 Minimax 演算法實作後手 100% 不敗 AI • 支援 GitHub Pages 靜態部署
+  </footer>
+
+  <script>
+    (() => {
+      const HUMAN = 'X';
+      const AI = 'O';
+      const COORD_LABELS = ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'];
+
+      const WIN_COMBOS = [
+        { indices: [0, 1, 2], line: { x1: 22, y1: 48, x2: 278, y2: 48 } },
+        { indices: [3, 4, 5], line: { x1: 22, y1: 150, x2: 278, y2: 150 } },
+        { indices: [6, 7, 8], line: { x1: 22, y1: 252, x2: 278, y2: 252 } },
+        { indices: [0, 3, 6], line: { x1: 48, y1: 22, x2: 48, y2: 278 } },
+        { indices: [1, 4, 7], line: { x1: 150, y1: 22, x2: 150, y2: 278 } },
+        { indices: [2, 5, 8], line: { x1: 252, y1: 22, x2: 252, y2: 278 } },
+        { indices: [0, 4, 8], line: { x1: 26, y1: 26, x2: 274, y2: 274 } },
+        { indices: [2, 4, 6], line: { x1: 274, y1: 26, x2: 26, y2: 274 } }
+      ];
+
+      let board = Array(9).fill(null);
+      let isGameOver = false;
+      let isAIThinking = false;
+      let soundEnabled = true;
+      let moveHistory = [];
+      let scores = { player: 0, draw: 0, ai: 0 };
+
+      const boardGrid = document.getElementById('boardGrid');
+      const boardContainer = document.getElementById('boardContainer');
+      const winLineSvg = document.getElementById('winLineSvg');
+      const winLine = document.getElementById('winLine');
+      const statusText = document.getElementById('statusText');
+      const statusIndicator = document.getElementById('statusIndicator');
+      const turnCountEl = document.getElementById('turnCount');
+      const historyList = document.getElementById('historyList');
+      const moveCountBadge = document.getElementById('moveCountBadge');
+      const scorePlayerEl = document.getElementById('scorePlayer');
+      const scoreDrawEl = document.getElementById('scoreDraw');
+      const scoreAIEl = document.getElementById('scoreAI');
+
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+        if (!soundEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+        }
+      }
+
+      const SFX = {
+        playerMove() {
+          playTone(540, 0.09, 'triangle', 0.15, 0);
+          playTone(720, 0.11, 'sine', 0.12, 0.05);
+        },
+        aiMove() {
+          playTone(420, 0.1, 'sine', 0.14, 0);
+          playTone(330, 0.14, 'triangle', 0.12, 0.06);
+        },
+        aiWin() {
+          playTone(392, 0.14, 'triangle', 0.16, 0);
+          playTone(493.88, 0.14, 'triangle', 0.16, 0.11);
+          playTone(587.33, 0.28, 'sine', 0.18, 0.22);
+        },
+        draw() {
+          playTone(440, 0.12, 'sine', 0.12, 0);
+          playTone(392, 0.22, 'sine', 0.12, 0.12);
+        }
+      };
+
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let animFrameId = null;
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function spawnParticles(colors, count = 48) {
+        const rect = boardContainer.getBoundingClientRect();
+        const originX = rect.left + rect.width / 2;
+        const originY = rect.top + rect.height / 2;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.5 + Math.random() * 6.5;
+          particles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 3 + Math.random() * 4.5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            decay: 0.015 + Math.random() * 0.015
+          });
+        }
+        if (!animFrameId) {
+          animateParticles();
+        }
+      }
+
+      function animateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (particles.length > 0) {
+          animFrameId = requestAnimationFrame(animateParticles);
+        } else {
+          animFrameId = null;
+        }
+      }
+
+      function checkWinner(b) {
+        for (const combo of WIN_COMBOS) {
+          const [a, c, d] = combo.indices;
+          if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+            return { winner: b[a], combo };
+          }
+        }
+        if (b.every(cell => cell !== null)) {
+          return { winner: 'DRAW', combo: null };
+        }
+        return null;
+      }
+
+      function minimax(b, depth, isMaximizing) {
+        const result = checkWinner(b);
+        if (result) {
+          if (result.winner === AI) return 10 - depth;
+          if (result.winner === HUMAN) return depth - 10;
+          return 0;
+        }
+
+        if (isMaximizing) {
+          let bestScore = -Infinity;
+          for (let i = 0; i < 9; i++) {
+            if (b[i] === null) {
+              b[i] = AI;
+              const score = minimax(b, depth + 1, false);
+              b[i] = null;
+              if (score > bestScore) bestScore = score;
+            }
+          }
+          return bestScore;
+        } else {
+          let bestScore = Infinity;
+          for (let i = 0; i < 9; i++) {
+            if (b[i] === null) {
+              b[i] = HUMAN;
+              const score = minimax(b, depth + 1, true);
+              b[i] = null;
+              if (score < bestScore) bestScore = score;
+            }
+          }
+          return bestScore;
+        }
+      }
+
+      function getBestAIMove() {
+        let bestScore = -Infinity;
+        let bestMove = -1;
+
+        for (let i = 0; i < 9; i++) {
+          if (board[i] === null) {
+            board[i] = AI;
+            const score = minimax(board, 0, false);
+            board[i] = null;
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = i;
+            }
+          }
+        }
+
+        return bestMove;
+      }
+
+      function createXSvg(isGhost = false) {
+        return `
+          <svg class="w-[62%] h-[62%] ${isGhost ? 'ghost-x' : ''}" viewBox="0 0 100 100" fill="none">
+            <line x1="20" y1="20" x2="80" y2="80" stroke-width="11" stroke-linecap="round"
+                  class="${isGhost ? '' : 'svg-x-line1'}" ${isGhost ? 'stroke="var(--x-color)"' : ''} />
+            <line x1="80" y1="20" x2="20" y2="80" stroke-width="11" stroke-linecap="round"
+                  class="${isGhost ? '' : 'svg-x-line2'}" ${isGhost ? 'stroke="var(--x-color)"' : ''} />
+          </svg>
+        `;
+      }
+
+      function createOSvg() {
+        return `
+          <svg class="w-[64%] h-[64%]" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="32" stroke-width="11" stroke-linecap="round"
+                    transform="rotate(-90 50 50)" class="svg-o-circle" />
+          </svg>
+        `;
+      }
+
+      function initBoardDOM() {
+        boardGrid.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'board-cell';
+          cell.dataset.index = i;
+          cell.setAttribute('aria-label', `棋盤格 ${COORD_LABELS[i]}`);
+          cell.innerHTML = createXSvg(true);
+          cell.addEventListener('click', () => handleHumanMove(i));
+          boardGrid.appendChild(cell);
+        }
+      }
+
+      function updateCellVisual(index, player) {
+        const cell = boardGrid.children[index];
+        cell.classList.add('occupied');
+        cell.innerHTML = player === HUMAN ? createXSvg(false) : createOSvg();
+      }
+
+      function setBoardDisabled(disabled) {
+        Array.from(boardGrid.children).forEach(cell => {
+          if (disabled) cell.classList.add('disabled');
+          else cell.classList.remove('disabled');
+        });
+      }
+
+      function drawWinningLine(combo, winner) {
+        const { x1, y1, x2, y2 } = combo.line;
+        winLine.setAttribute('x1', x1);
+        winLine.setAttribute('y1', y1);
+        winLine.setAttribute('x2', x2);
+        winLine.setAttribute('y2', y2);
+        winLine.setAttribute('stroke', winner === AI ? 'var(--o-color)' : 'var(--x-color)');
+        winLine.style.filter = winner === AI
+          ? 'drop-shadow(0 0 10px var(--o-glow))'
+          : 'drop-shadow(0 0 10px var(--x-glow))';
+
+        winLine.classList.remove('win-line-path');
+        void winLine.offsetWidth;
+        winLine.classList.add('win-line-path');
+        winLineSvg.classList.remove('hidden');
+
+        const winClass = winner === AI ? 'win-cell-o' : 'win-cell-x';
+        combo.indices.forEach(idx => {
+          boardGrid.children[idx].classList.add(winClass);
+        });
+      }
+
+      function handleHumanMove(index) {
+        if (isGameOver || isAIThinking || board[index] !== null) return;
+
+        board[index] = HUMAN;
+        updateCellVisual(index, HUMAN);
+        SFX.playerMove();
+        addMoveHistory(HUMAN, index);
+
+        const result = checkWinner(board);
+        if (result) {
+          endGame(result);
+          return;
+        }
+
+        isAIThinking = true;
+        setBoardDisabled(true);
+        updateStatus('電腦 (O) 思考中', 'thinking');
+
+        setTimeout(() => {
+          if (isGameOver) return;
+          const bestMove = getBestAIMove();
+          if (bestMove !== -1) {
+            board[bestMove] = AI;
+            updateCellVisual(bestMove, AI);
+            SFX.aiMove();
+            addMoveHistory(AI, bestMove);
+          }
+
+          isAIThinking = false;
+          const aiResult = checkWinner(board);
+          if (aiResult) {
+            endGame(aiResult);
+          } else {
+            setBoardDisabled(false);
+            updateStatus('輪到玩家 (X) 落子', 'player');
+            turnCountEl.textContent = moveHistory.length + 1;
+          }
+        }, 400);
+      }
+
+      function endGame(result) {
+        isGameOver = true;
+        setBoardDisabled(true);
+
+        if (result.winner === AI) {
+          scores.ai++;
+          scoreAIEl.textContent = scores.ai;
+          updateStatus('電腦 (O) 獲勝！', 'ai-win');
+          drawWinningLine(result.combo, AI);
+          SFX.aiWin();
+          spawnParticles(['#fb7185', '#f43f5e', '#fda4af', '#fbbf24'], 55);
+        } else if (result.winner === HUMAN) {
+          scores.player++;
+          scorePlayerEl.textContent = scores.player;
+          updateStatus('玩家 (X) 獲勝！', 'player-win');
+          drawWinningLine(result.combo, HUMAN);
+          spawnParticles(['#22d3ee', '#38bdf8', '#a5f3fc'], 55);
+        } else {
+          scores.draw++;
+          scoreDrawEl.textContent = scores.draw;
+          updateStatus('雙方平手！勢均力敵的精彩對局', 'draw');
+          SFX.draw();
+          boardContainer.classList.remove('board-shake');
+          void boardContainer.offsetWidth;
+          boardContainer.classList.add('board-shake');
+          spawnParticles(['#94a3b8', '#22d3ee', '#fb7185'], 30);
+        }
+      }
+
+      function restartGame() {
+        board = Array(9).fill(null);
+        isGameOver = false;
+        isAIThinking = false;
+        moveHistory = [];
+
+        winLineSvg.classList.add('hidden');
+        boardContainer.classList.remove('board-shake');
+        turnCountEl.textContent = '1';
+        updateStatus('輪到玩家 (X) 落子', 'player');
+        initBoardDOM();
+        renderHistory();
+      }
+
+      function updateStatus(text, type) {
+        statusText.className = 'text-sm sm:text-base font-bold tracking-wide';
+        if (type === 'thinking') {
+          statusText.textContent = text;
+          statusText.classList.add('thinking-dots');
+          statusIndicator.className = 'w-3 h-3 rounded-full bg-rose-400 animate-pulse shadow-[0_0_10px_#fb7185]';
+        } else if (type === 'player') {
+          statusText.textContent = text;
+          statusIndicator.className = 'w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]';
+        } else if (type === 'ai-win') {
+          statusText.textContent = text;
+          statusIndicator.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_12px_#f43f5e]';
+        } else {
+          statusText.textContent = text;
+          statusIndicator.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]';
+        }
+      }
+
+      function addMoveHistory(player, index) {
+        moveHistory.push({
+          step: moveHistory.length + 1,
+          player,
+          coord: COORD_LABELS[index]
+        });
+        renderHistory();
+      }
+
+      function renderHistory() {
+        moveCountBadge.textContent = `${moveHistory.length} 步`;
+        if (moveHistory.length === 0) {
+          historyList.innerHTML = `
+            <li class="text-xs text-center py-8" style="color: var(--text-muted);">
+              尚無落子紀錄，請點擊棋盤開始對戰！
+            </li>
+          `;
+          return;
+        }
+
+        historyList.innerHTML = moveHistory.map(item => {
+          const isHuman = item.player === HUMAN;
+          const badgeColor = isHuman
+            ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30'
+            : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+          const roleName = isHuman ? '玩家 X' : '電腦 O';
+          return `
+            <li class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs sm:text-sm"
+                style="background: var(--bg-cell); border-color: var(--border-subtle);">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-num text-xs" style="color: var(--text-muted);">#${item.step}</span>
+                <span class="px-2 py-0.5 rounded-md border text-xs font-bold ${badgeColor}">${roleName}</span>
+                <span>落子於</span>
+              </div>
+              <span class="font-mono-num font-bold px-2 py-0.5 rounded-md" style="background: var(--bg-card);">${item.coord}</span>
+            </li>
+          `;
+        }).join('');
+
+        historyList.scrollTop = historyList.scrollHeight;
+      }
+
+      document.getElementById('restartBtn').addEventListener('click', restartGame);
+
+      document.getElementById('resetScoreBtn').addEventListener('click', () => {
+        scores = { player: 0, draw: 0, ai: 0 };
+        scorePlayerEl.textContent = '0';
+        scoreDrawEl.textContent = '0';
+        scoreAIEl.textContent = '0';
+        restartGame();
+      });
+
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+      const soundLabel = document.getElementById('soundLabel');
+
+      soundToggleBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundOnIcon.classList.toggle('hidden', !soundEnabled);
+        soundOffIcon.classList.toggle('hidden', soundEnabled);
+        soundLabel.textContent = soundEnabled ? '音效開' : '已靜音';
+        if (soundEnabled) SFX.playerMove();
+      });
+
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const sunIcon = document.getElementById('sunIcon');
+      const moonIcon = document.getElementById('moonIcon');
+      const themeLabel = document.getElementById('themeLabel');
+
+      themeToggleBtn.addEventListener('click', () => {
+        const htmlEl = document.documentElement;
+        const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+        const nextTheme = isDark ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', nextTheme);
+        sunIcon.classList.toggle('hidden', !isDark);
+        moonIcon.classList.toggle('hidden', isDark);
+        themeLabel.textContent = nextTheme === 'dark' ? '科技深色' : '簡約淺色';
+      });
+
+      initBoardDOM();
+    })();
+  </script>
+</body>
+</html>
